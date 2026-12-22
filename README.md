@@ -3,7 +3,7 @@
 An EKS-shaped Kubernetes cluster that runs on your laptop with kind.
 Same node groups, same AZ labels, same add-on jobs, same access model. No AWS bill.
 
-Use it to practise EKS day-2 work (and CKA tasks) before touching a real cluster.
+Use it to see how Kubernetes behaves when things break, before touching a real cluster.
 
 ## You need
 
@@ -110,18 +110,46 @@ kubectl -n shop get pods -o wide
 
 You may get 1, 1, 1. You may also get 2, 1, 0, like I did, with every zone healthy and the strict rule on. If yours is even, restart it a few more times.
 
-<details>
-<summary>Why, and how to fix it</summary>
+### 6. Why the pods were uneven: the pod template hash
 
-During a rollout, old and new pods both have the label `app: web`, so the rule counts them together. When the old pods are removed, the new ones can be left uneven.
+A rollout replaces pods one at a time, so for a few seconds old and new pods run side by side. Both have the label `app: web`, and that's the label the rule counts. **It can't tell old from new.**
 
-This makes the rule count only pods from the same version:
+Here is what happened in my cluster. I started with one pod in each zone and triggered a rollout:
+
+| | 1a | 1b | 1c |
+|---|---|---|---|
+| Before the rollout | 1 old | 1 old | 1 old |
+| When the last new pod was placed | 1 old | 1 new | 1 new |
+| The last new pod goes to 1b | 1 old | **2 new** | 1 new |
+| The old pod is removed | **0** | **2** | 1 |
+
+In the third row the gap is only 1, so the rule was happy. But it was counting a pod that was about to leave. Nobody checks the rule again after that.
+
+**What is the pod template hash?** The pod template is the part of a Deployment that describes its pods: the image, the settings, the spread rule. Kubernetes turns it into a short code and adds it to every pod as a label. You can see it in the pod name:
+
+```
+web - 5577f678fd - vr9xm
+ |        |          |
+app  template hash  random ID
+```
+
+Change the template and you get a new hash. Keep it the same and you get the same hash. So all the new pods share one hash, and all the old pods share a different one.
+
+See it on your own pods:
+
+```bash
+kubectl -n shop get pods -L pod-template-hash
+```
+
+**The fix** is to tell the rule to count only pods with the same hash as the pod being placed:
 
 ```bash
 kubectl -n shop patch deploy web --type=json -p='[{"op":"add","path":"/spec/template/spec/topologySpreadConstraints/0/matchLabelKeys","value":["pod-template-hash"]}]'
+kubectl -n shop rollout status deploy/web
+kubectl -n shop get pods -o wide
 ```
 
-</details>
+Old pods are now ignored. The first new pod can go anywhere, the second must pick another zone, and the third gets the zone that's left: 1, 1, 1.
 
 ### Reset
 
@@ -150,88 +178,19 @@ The outputs from my own run are in [`notes/`](notes/).
 | VPC CNI | kindnet | Different. Pods don't get "VPC IPs" |
 | IRSA / Pod Identity, Karpenter, Cluster Autoscaler | Not here | Needs real AWS |
 
-## Using the lab
+## Open the app
 
 ```bash
-./scripts/up.sh
-kubectl get nodes -L eks.amazonaws.com/nodegroup,topology.kubernetes.io/zone,eks.amazonaws.com/capacityType
+kubectl -n shop port-forward svc/web 8080:80
 ```
 
-Deploy the app:
+Then, in another terminal, run `curl http://localhost:8080/hostname`.
 
-```bash
-kubectl apply -f apps/web.yaml
-kubectl -n shop get pods -o wide        # one pod per AZ
-kubectl -n shop get svc web -w          # wait for EXTERNAL-IP
-curl http://<EXTERNAL-IP>/hostname      # run it a few times, the pod name changes
-```
-
-On a Mac, if the external IP doesn't answer, run `docker ps` and look for the `kindccm-...` container: its port is published on `localhost`. Or just use `kubectl -n shop port-forward svc/web 8080:80`.
-
-Stop everything:
+## Delete everything
 
 ```bash
 ./scripts/down.sh
 ```
-
-## Exercises
-
-Each one is something that happens on real EKS. Try it before reading the hint.
-
-### 1. Lose an AZ
-This is the walkthrough at the top: [take a zone down](#start-here-take-a-zone-down).
-
-### 2. Node group upgrade (cordon and drain)
-EKS upgrades a managed node group by draining nodes one by one. Do the same:
-```bash
-kubectl drain eks-lab-worker --ignore-daemonsets --delete-emptydir-data
-```
-Then try to drain a second node at the same time. What stops you? (The PDB says `minAvailable: 2`.)
-Finish with `kubectl uncordon`.
-
-### 3. Spot nodes
-Make the `web` pods also allowed on `ng-spot`. You need two changes: the `nodeSelector` and a toleration for the taint `eks.amazonaws.com/capacityType=SPOT:NoSchedule`.
-Then "interrupt" the spot node: `kubectl drain eks-lab-worker4 --ignore-daemonsets`.
-
-### 4. EBS-style volumes stuck to one place
-```bash
-kubectl apply -f apps/pvc-demo.yaml
-kubectl -n shop get pvc data -w
-```
-- Why was the PVC `Pending` first?
-- `kubectl get pv -o yaml | grep -A8 nodeAffinity` shows where the volume lives.
-- Delete the pod, cordon that node, and create the pod again. What happens? This is the same thing that happens on EKS when an EBS volume is in `1a` and there's no free node in `1a`.
-
-### 5. Autoscaling
-```bash
-kubectl top nodes
-kubectl -n shop get hpa web
-kubectl -n shop run load --image=busybox:1.36 --restart=Never -- \
-  sh -c 'while true; do wget -q -O- http://web/hostname >/dev/null; done'
-kubectl -n shop get hpa web -w
-```
-Then make your own HPA with `kubectl autoscale` and check that the target shows `cpu: <x>%`, not millicores.
-
-### 6. Access entries (IAM users)
-```bash
-./scripts/create-user.sh priya dev-team
-./scripts/create-user.sh sam eks-viewers
-kubectl --kubeconfig users/priya.kubeconfig auth whoami
-kubectl --kubeconfig users/priya.kubeconfig -n shop scale deploy web --replicas=4   # works
-kubectl --kubeconfig users/priya.kubeconfig -n kube-system get pods                 # forbidden
-kubectl --kubeconfig users/sam.kubeconfig get pods -A                               # works, read-only
-kubectl --kubeconfig users/sam.kubeconfig -n shop delete pod --all                  # forbidden
-```
-Task: make a user `lee` in a new group `log-readers` who can only `get` pods and `pods/log` in `shop`. Write the Role and RoleBinding yourself, then prove it with `auth can-i`.
-Task: give a new group `platform` cluster-admin, like `AmazonEKSClusterAdminPolicy`.
-
-### 7. NetworkPolicy
-Add a default-deny ingress policy to `shop`. Then allow only the `load` pod to reach `web` on port 8080.
-Check: does the LoadBalancer still work? Why not, and what would you allow? (On EKS with the VPC CNI the same question comes up.)
-
-### 8. Break it, then fix it
-- `docker exec eks-lab-worker3 systemctl stop kubelet` → node goes `NotReady`. Find out why using only `kubectl` first, then `docker exec ... journalctl -u kubelet`.
-- `docker exec eks-lab-control-plane` and break `/etc/kubernetes/manifests/kube-apiserver.yaml` on purpose (wrong etcd port). On EKS AWS fixes this for you; on the CKA you fix it yourself.
 
 ## Files
 
