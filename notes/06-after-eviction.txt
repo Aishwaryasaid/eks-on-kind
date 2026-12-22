@@ -1,0 +1,5 @@
+NAME                   READY   STATUS        RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+web-7cdd77897c-7xk7t   1/1     Running       0          14m     10.244.1.2   eks-lab-worker3   <none>           <none>
+web-7cdd77897c-p6cdz   1/1     Running       0          14m     10.244.2.3   eks-lab-worker    <none>           <none>
+web-7cdd77897c-ql978   1/1     Terminating   0          14m     10.244.3.3   eks-lab-worker2   <none>           <none>
+web-7cdd77897c-vspvw   0/1     Pending       0          2m50s   <none>       <none>            <none>           <none>

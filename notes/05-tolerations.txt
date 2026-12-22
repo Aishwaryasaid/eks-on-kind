@@ -1,0 +1,2 @@
+node.kubernetes.io/not-ready  NoExecute  300s
+node.kubernetes.io/unreachable  NoExecute  300s

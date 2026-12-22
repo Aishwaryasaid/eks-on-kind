@@ -1,0 +1,2 @@
+NAME        ADDRESSTYPE   PORTS   ENDPOINTS                          AGE
+web-lgdwm   IPv4          8080    10.244.3.3,10.244.2.3,10.244.1.2   8m49s

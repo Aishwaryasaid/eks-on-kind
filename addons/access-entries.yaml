@@ -1,0 +1,44 @@
+# EKS access entries map an IAM role/user to Kubernetes permissions,
+# using access policies. Under the hood they are just RBAC.
+#
+# EKS access policy               ->  Kubernetes ClusterRole used here
+# AmazonEKSClusterAdminPolicy     ->  cluster-admin
+# AmazonEKSEditPolicy             ->  edit
+# AmazonEKSViewPolicy             ->  view
+#
+# Here the "IAM identity" is a client certificate made by scripts/create-user.sh.
+# The certificate's O= field is the group, so we bind groups, not users.
+
+# Cluster-wide read-only, like AmazonEKSViewPolicy with access scope "cluster"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: eks-viewers
+subjects:
+  - kind: Group
+    name: eks-viewers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: view
+  apiGroup: rbac.authorization.k8s.io
+---
+# Edit only inside "shop", like AmazonEKSEditPolicy with access scope "namespace"
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-team-edit
+  namespace: shop
+subjects:
+  - kind: Group
+    name: dev-team
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: edit
+  apiGroup: rbac.authorization.k8s.io

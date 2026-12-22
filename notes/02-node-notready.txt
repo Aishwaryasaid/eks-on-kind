@@ -1,0 +1,6 @@
+NAME                    STATUS     ROLES           AGE   VERSION   ZONE
+eks-lab-control-plane   Ready      control-plane   24m   v1.35.0   
+eks-lab-worker          Ready      <none>          24m   v1.35.0   eu-north-1a
+eks-lab-worker2         NotReady   <none>          24m   v1.35.0   eu-north-1b
+eks-lab-worker3         Ready      <none>          24m   v1.35.0   eu-north-1c
+eks-lab-worker4         Ready      <none>          24m   v1.35.0   eu-north-1a

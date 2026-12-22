@@ -1,0 +1,5 @@
+PodReadyToStartContainers=True
+Initialized=True
+Ready=False
+ContainersReady=True
+PodScheduled=True

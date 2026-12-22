@@ -1,0 +1,57 @@
+# An EKS-shaped cluster on kind.
+#
+# Real EKS                          ->  This lab
+# ------------------------------------------------------------------
+# Managed control plane (hidden)    ->  1 control-plane node (tainted, nothing of yours runs there)
+# Managed node group "ng-general"   ->  3 workers, one per AZ (eu-north-1a/b/c)
+# Spot node group "ng-spot"         ->  1 worker in eu-north-1a, tainted so only tolerating pods land
+# EKS node labels                   ->  same label keys EKS puts on real nodes
+# Service CIDR 10.100.0.0/16        ->  same default as EKS
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: eks-lab
+networking:
+  serviceSubnet: "10.100.0.0/16"
+  podSubnet: "10.244.0.0/16"
+nodes:
+  - role: control-plane
+
+  # ---------- managed node group: ng-general (On-Demand, 3 AZs) ----------
+  - role: worker
+    labels:
+      topology.kubernetes.io/region: eu-north-1
+      topology.kubernetes.io/zone: eu-north-1a
+      node.kubernetes.io/instance-type: t3.medium
+      eks.amazonaws.com/nodegroup: ng-general
+      eks.amazonaws.com/capacityType: ON_DEMAND
+  - role: worker
+    labels:
+      topology.kubernetes.io/region: eu-north-1
+      topology.kubernetes.io/zone: eu-north-1b
+      node.kubernetes.io/instance-type: t3.medium
+      eks.amazonaws.com/nodegroup: ng-general
+      eks.amazonaws.com/capacityType: ON_DEMAND
+  - role: worker
+    labels:
+      topology.kubernetes.io/region: eu-north-1
+      topology.kubernetes.io/zone: eu-north-1c
+      node.kubernetes.io/instance-type: t3.medium
+      eks.amazonaws.com/nodegroup: ng-general
+      eks.amazonaws.com/capacityType: ON_DEMAND
+
+  # ---------- managed node group: ng-spot (Spot, tainted) ----------
+  - role: worker
+    labels:
+      topology.kubernetes.io/region: eu-north-1
+      topology.kubernetes.io/zone: eu-north-1a
+      node.kubernetes.io/instance-type: m5.large
+      eks.amazonaws.com/nodegroup: ng-spot
+      eks.amazonaws.com/capacityType: SPOT
+    kubeadmConfigPatches:
+      - |
+        kind: JoinConfiguration
+        nodeRegistration:
+          taints:
+            - key: eks.amazonaws.com/capacityType
+              value: SPOT
+              effect: NoSchedule

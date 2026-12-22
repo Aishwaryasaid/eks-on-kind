@@ -1,0 +1,16 @@
+# EKS: the EBS CSI driver add-on + a "gp3" StorageClass.
+# kind: the built-in local-path provisioner, renamed "gp3".
+#
+# Why this is a good copy: an EBS volume lives in ONE AZ, so the pod must run
+# in that AZ. A local-path volume lives on ONE node, so the pod must run on
+# that node. Both need WaitForFirstConsumer, so the volume is created only
+# after the scheduler has picked where the pod goes.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete

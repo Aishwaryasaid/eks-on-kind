@@ -1,0 +1,85 @@
+Name:               eks-lab-worker2
+Roles:              <none>
+Labels:             beta.kubernetes.io/arch=arm64
+                    beta.kubernetes.io/os=linux
+                    eks.amazonaws.com/capacityType=ON_DEMAND
+                    eks.amazonaws.com/nodegroup=ng-general
+                    kubernetes.io/arch=arm64
+                    kubernetes.io/hostname=eks-lab-worker2
+                    kubernetes.io/os=linux
+                    node.kubernetes.io/instance-type=t3.medium
+                    topology.kubernetes.io/region=eu-north-1
+                    topology.kubernetes.io/zone=eu-north-1b
+Annotations:        node.alpha.kubernetes.io/ttl: 0
+                    volumes.kubernetes.io/controller-managed-attach-detach: true
+CreationTimestamp:  Sun, 20 Dec 2026 21:40:32 +0000
+Taints:             node.kubernetes.io/unreachable:NoExecute
+                    node.kubernetes.io/unreachable:NoSchedule
+Unschedulable:      false
+Lease:
+  HolderIdentity:  eks-lab-worker2
+  AcquireTime:     <unset>
+  RenewTime:       Sun, 20 Dec 2026 22:02:58 +0000
+Conditions:
+  Type             Status    LastHeartbeatTime                 LastTransitionTime                Reason              Message
+  ----             ------    -----------------                 ------------------                ------              -------
+  MemoryPressure   Unknown   Sun, 20 Dec 2026 22:02:48 +0000   Sun, 20 Dec 2026 22:03:50 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  DiskPressure     Unknown   Sun, 20 Dec 2026 22:02:48 +0000   Sun, 20 Dec 2026 22:03:50 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  PIDPressure      Unknown   Sun, 20 Dec 2026 22:02:48 +0000   Sun, 20 Dec 2026 22:03:50 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  Ready            Unknown   Sun, 20 Dec 2026 22:02:48 +0000   Sun, 20 Dec 2026 22:03:50 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+Addresses:
+  Hostname:  eks-lab-worker2
+Capacity:
+  cpu:                10
+  ephemeral-storage:  234492896Ki
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  hugepages-32Mi:     0
+  hugepages-64Ki:     0
+  memory:             8124516Ki
+  pods:               110
+Allocatable:
+  cpu:                10
+  ephemeral-storage:  234492896Ki
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  hugepages-32Mi:     0
+  hugepages-64Ki:     0
+  memory:             8124516Ki
+  pods:               110
+System Info:
+  Machine ID:                 2be6dd4f17d641a7a82e8ccdc42950cd
+  System UUID:                2be6dd4f17d641a7a82e8ccdc42950cd
+  Boot ID:                    b66c4c6b-f90a-43d2-a3e1-c17d8f6b07f6
+  Kernel Version:             7.0.14-linuxkit
+  OS Image:                   Debian GNU/Linux 12 (bookworm)
+  Operating System:           linux
+  Architecture:               arm64
+  Container Runtime Version:  containerd://2.2.0
+  Kubelet Version:            v1.35.0
+PodCIDR:                      10.244.3.0/24
+PodCIDRs:                     10.244.3.0/24
+ProviderID:                   kind://docker/eks-lab/eks-lab-worker2
+Non-terminated Pods:          (4 in total)
+  Namespace                   Name                              CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age
+  ---------                   ----                              ------------  ----------  ---------------  -------------  ---
+  kube-system                 kindnet-9t4v2                     100m (1%)     100m (1%)   50Mi (0%)        50Mi (0%)      39m
+  kube-system                 kube-proxy-zv8sp                  0 (0%)        0 (0%)      0 (0%)           0 (0%)         39m
+  kube-system                 metrics-server-8c9bcf5f5-htxrp    100m (1%)     0 (0%)      200Mi (2%)       0 (0%)         28m
+  shop                        web-7cdd77897c-ql978              50m (0%)      0 (0%)      32Mi (0%)        64Mi (0%)      23m
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests    Limits
+  --------           --------    ------
+  cpu                250m (2%)   100m (1%)
+  memory             282Mi (3%)  114Mi (1%)
+  ephemeral-storage  0 (0%)      0 (0%)
+  hugepages-1Gi      0 (0%)      0 (0%)
+  hugepages-2Mi      0 (0%)      0 (0%)
+  hugepages-32Mi     0 (0%)      0 (0%)
+  hugepages-64Ki     0 (0%)      0 (0%)
+Events:
+  Type    Reason          Age   From             Message
+  ----    ------          ----  ----             -------
+  Normal  RegisteredNode  39m   node-controller  Node eks-lab-worker2 event: Registered Node eks-lab-worker2 in Controller
+  Normal  NodeNotReady    16m   node-controller  Node eks-lab-worker2 status is now: NodeNotReady

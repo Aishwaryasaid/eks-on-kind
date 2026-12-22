@@ -1,0 +1,5 @@
+users/
+*.kubeconfig
+*.key
+notes/kind-logs/
+.DS_Store
